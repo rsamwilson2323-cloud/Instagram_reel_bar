@@ -1,10 +1,10 @@
-# 🚀 InstaReelX – Instagram Reel Bar
+# 🚀 Instagram Reel Bar – Instagram Reel Bar
 
 > **Take Control. Watch at Your Speed.**
 >
 > An enhanced Instagram Reels playback controller featuring speed adjustment, audio management, video navigation, and a floating control interface.
 
-**InstaReelX** is a lightweight, browser-based JavaScript utility designed to improve the Instagram Reels viewing experience. It introduces a floating video control panel that provides convenient access to essential playback functions.
+**Instagram Reel Bar** is a lightweight, browser-based JavaScript utility designed to improve the Instagram Reels viewing experience. It introduces a floating video control panel that provides convenient access to essential playback functions.
 
 The utility automatically detects the most visible Reel and synchronizes its controls with the active video. It also manages inactive video audio and maintains the selected playback speed while navigating between Reels.
 
