@@ -1,273 +1,147 @@
-(() => {
-  if (window.__igReelControlsActive) {
-    console.log("insta_reel_bar is already active!");
-    return;
-  }
-  window.__igReelControlsActive = true;
+# 🎬 Instagram Reel Bar – Custom Video Control Panel
 
-  // ---- Hide Instagram's noisy console errors (added) ----
-  const noisePatterns = [
-    /Permissions-Policy/i,
-    /Permissions policy violation/i,
-    /gateway\.instagram\.com/i,
-    /TRANSPORT_ESTABLISHMENT_TIMEOUT/i,
-    /ErrorUtils/i,
-    /lightspeed stream/i,
-  ];
-  const quiet = (orig) => (...args) => {
-    let text = "";
-    try {
-      text = args
-        .map((a) => (typeof a === "string" ? a : (a && a.message) || String(a)))
-        .join(" ");
-    } catch (_) {}
-    if (noisePatterns.some((re) => re.test(text))) return;
-    orig.apply(console, args);
-  };
-  console.error = quiet(console.error);
-  console.warn = quiet(console.warn);
-  // ---- end of added block ----
+> **Take control of Instagram Reels. Customize playback, adjust speed, and navigate videos with ease.**
 
-  let currentSpeed = 1;
-  let isCollapsed = false;
+Instagram Reel Bar is a lightweight browser-based JavaScript utility that adds a floating custom video control panel directly to Instagram. It provides additional playback controls for Instagram Reels, making video navigation and playback management more convenient.
 
-  const formatTime = (sec) => {
-    if (!isFinite(sec) || isNaN(sec) || sec < 0) return "0:00";
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return `${m}:${s < 10 ? "0" : ""}${s}`;
-  };
+The tool automatically detects the currently visible video and provides controls for play/pause, skipping forward or backward, muting, playback speed adjustment, and timeline navigation.
 
-  const getActiveVideo = () => {
-    const videos = Array.from(document.querySelectorAll("video"));
-    let bestVideo = null;
-    let maxVisible = 0;
+With its compact floating interface, automatic video detection, and synchronized playback controls, Instagram Reel Bar enhances the Instagram viewing experience without requiring any additional browser extensions or external libraries.
 
-    for (const v of videos) {
-      const rect = v.getBoundingClientRect();
-      const visibleHeight = Math.max(
-        0,
-        Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)
-      );
-      if (visibleHeight > maxVisible && rect.width > 150) {
-        maxVisible = visibleHeight;
-        bestVideo = v;
-      }
-    }
-    return bestVideo;
-  };
+## ✨ Features
 
-  const safeSetTime = (vid, targetTime) => {
-    if (!vid || !isFinite(vid.duration) || vid.duration <= 0) return;
-    const clamped = Math.max(0, Math.min(vid.duration - 0.1, targetTime));
-    try {
-      vid.currentTime = clamped;
-    } catch (_) {}
-  };
+- **Floating Control Panel** – Adds a compact video control bar directly to Instagram.
+- **Automatic Video Detection** – Identifies the most visible video currently displayed on the page.
+- **Play / Pause Control** – Plays or pauses the active Reel.
+- **5-Second Rewind** – Quickly moves backward by 5 seconds.
+- **5-Second Forward** – Skips forward by 5 seconds.
+- **Mute / Unmute** – Controls video audio with synchronized sound indicators.
+- **Playback Speed Control** – Switches between 1x, 2x, and 4x playback speeds.
+- **Interactive Timeline** – Displays video progress and allows seeking to specific positions.
+- **Live Time Display** – Shows the current playback time and total video duration.
+- **Collapsible Interface** – Expands or minimizes the control panel whenever needed.
+- **Automatic Visibility** – Hides the control panel when no suitable video is detected.
+- **Native Audio Synchronization** – Attempts to synchronize mute controls with Instagram's native audio button.
+- **Automatic Playback Updates** – Continuously updates playback indicators and video information.
+- **Duplicate Initialization Protection** – Prevents multiple control bars from being created when the script is executed again.
+- **Lightweight Design** – Runs directly inside the browser without additional dependencies.
 
-  const safeSetSpeed = (vid, rate) => {
-    if (!vid) return;
-    try {
-      if (vid.playbackRate !== rate) vid.playbackRate = rate;
-    } catch (_) {}
-  };
+## 🛠️ Technologies Used
 
-  const makeBtn = (label, minWidth = "34px") => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = label;
-    Object.assign(btn.style, {
-      background: "#262626",
-      color: "#fff",
-      border: "1px solid rgba(255,255,255,0.25)",
-      borderRadius: "10px",
-      padding: "3px 8px",
-      fontSize: "12px",
-      fontWeight: "600",
-      cursor: "pointer",
-      minWidth,
-      lineHeight: "1.2",
-    });
-    return btn;
-  };
+- JavaScript (ES6+)
+- Browser DOM API
+- HTML5 Video API
+- CSS Styling (dynamically injected)
+- Event Listeners
+- Browser Window API
+- JavaScript Timers
+- DOM Element Detection
 
-  const bar = document.createElement("div");
-  bar.id = "insta_reel_bar";
-  Object.assign(bar.style, {
-    position: "fixed",
-    bottom: "14px",
-    left: "50%",
-    transform: "translateX(-50%)",
-    zIndex: "999999",
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-    background: "rgba(18, 18, 18, 0.88)",
-    backdropFilter: "blur(8px)",
-    padding: "7px 12px",
-    borderRadius: "24px",
-    border: "1px solid rgba(255, 255, 255, 0.15)",
-    color: "#fff",
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    fontSize: "12px",
-    boxShadow: "0 4px 16px rgba(0,0,0,0.5)",
-    userSelect: "none",
-  });
+## 💻 Requirements
 
-  const controlsWrap = document.createElement("div");
-  Object.assign(controlsWrap.style, {
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-  });
+- Windows, macOS, or Linux desktop computer
+- Google Chrome or Microsoft Edge
+- Active internet connection
+- Instagram account
+- Access to Instagram through a desktop browser
 
-  const playBtn = makeBtn("⏸", "32px");
-  const backBtn = makeBtn("-5s", "36px");
-  const fwdBtn = makeBtn("+5s", "36px");
-  const muteBtn = makeBtn("🔊", "32px");
-  const speedBtn = makeBtn("1x", "38px");
-  const toggleBarBtn = makeBtn("—", "28px");
+**Note:** This utility is designed for Instagram's desktop website and works with accessible HTML5 video elements.
 
-  const timeLabel = document.createElement("span");
-  timeLabel.textContent = "0:00 / 0:00";
-  timeLabel.style.minWidth = "70px";
-  timeLabel.style.fontVariantNumeric = "tabular-nums";
-  timeLabel.style.marginLeft = "2px";
+## 🚀 How to Use
 
-  const slider = document.createElement("input");
-  slider.type = "range";
-  slider.min = "0";
-  slider.max = "100";
-  slider.step = "0.1";
-  slider.value = "0";
-  Object.assign(slider.style, {
-    width: "140px",
-    cursor: "pointer",
-    accentColor: "#ff3040",
-    height: "4px",
-  });
+### Step 1 – Open Instagram
 
-  // Finds Instagram's own mute/unmute button near the given video
-  const findNativeMuteBtn = (vid) => {
-    let node = vid.parentElement;
-    for (let i = 0; i < 8 && node; i++, node = node.parentElement) {
-      const candidates = node.querySelectorAll(
-        '[aria-label*="udio" i], [aria-label*="mute" i], [aria-label*="sound" i]'
-      );
-      for (const el of candidates) {
-        if (bar.contains(el)) continue;
-        return el.closest('button, [role="button"]') || el;
-      }
-    }
-    return null;
-  };
+1. Open Google Chrome or Microsoft Edge.
+2. Visit [Instagram](https://www.instagram.com/).
+3. Log in to your account.
+4. Navigate to the Reels section.
+5. Open any Reel and allow the video to load.
 
-  playBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const vid = getActiveVideo();
-    if (!vid) return;
-    if (vid.paused) {
-      const p = vid.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    } else {
-      vid.pause();
-    }
-  });
+### Step 2 – Open Developer Console
 
-  backBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    safeSetTime(getActiveVideo(), (getActiveVideo()?.currentTime || 0) - 5);
-  });
+1. Press `F12` to open Developer Tools.
+2. Select the **Console** tab.
+3. Open the `Instagram_reel_bar.js` file from this repository.
+4. Copy the complete JavaScript code.
+5. Paste it into the browser console.
+6. Press `Enter` to execute the script.
 
-  fwdBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    safeSetTime(getActiveVideo(), (getActiveVideo()?.currentTime || 0) + 5);
-  });
+### Step 3 – Use the Reel Controls
 
-  muteBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const vid = getActiveVideo();
-    if (!vid) return;
+A floating control panel will appear at the bottom of the Instagram page when a suitable video is detected.
 
-    const before = vid.muted;
-    const nativeBtn = findNativeMuteBtn(vid);
+| Control | Function |
+|---|---|
+| ▶ / ⏸ | Play or pause the active video |
+| -5s | Rewind 5 seconds |
+| +5s | Forward 5 seconds |
+| 🔊 / 🔇 | Mute or unmute the video |
+| 1x / 2x / 4x | Change playback speed |
+| Timeline Slider | Navigate through the video |
+| Time Display | View current and total duration |
+| — / + | Collapse or expand the control panel |
 
-    if (nativeBtn) {
-      // Click Instagram's own button so its icon and the real sound stay in sync
-      try {
-        nativeBtn.click();
-      } catch (_) {}
-      // If Instagram didn't change the state, fall back to setting it directly
-      setTimeout(() => {
-        if (vid.muted === before) vid.muted = !before;
-        muteBtn.textContent = vid.muted ? "🔇" : "🔊";
-      }, 150);
-    } else {
-      vid.muted = !before;
-      muteBtn.textContent = vid.muted ? "🔇" : "🔊";
-    }
-  });
+### Step 4 – Enjoy Custom Playback
 
-  speedBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    currentSpeed = currentSpeed === 1 ? 2 : currentSpeed === 2 ? 4 : 1;
-    speedBtn.textContent = `${currentSpeed}x`;
-    speedBtn.style.background = currentSpeed === 1 ? "#262626" : "#0095f6";
-    safeSetSpeed(getActiveVideo(), currentSpeed);
-  });
+Scroll through Instagram Reels as usual. The control panel automatically detects the most visible video and updates its controls accordingly.
 
-  toggleBarBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    isCollapsed = !isCollapsed;
-    controlsWrap.style.display = isCollapsed ? "none" : "flex";
-    toggleBarBtn.textContent = isCollapsed ? "+" : "—";
-  });
+## 🎛️ Playback Speed Options
 
-  let isDragging = false;
-  slider.addEventListener("mousedown", () => (isDragging = true));
-  slider.addEventListener("mouseup", () => (isDragging = false));
-  slider.addEventListener("input", (e) => {
-    e.stopPropagation();
-    const vid = getActiveVideo();
-    if (vid && isFinite(vid.duration) && vid.duration > 0) {
-      const target = (parseFloat(slider.value) / 100) * vid.duration;
-      safeSetTime(vid, target);
-      timeLabel.textContent = `${formatTime(target)} / ${formatTime(vid.duration)}`;
-    }
-  });
+Instagram Reel Bar provides three playback speed settings.
 
-  bar.addEventListener("click", (e) => e.stopPropagation());
+| Speed | Description |
+|---|---|
+| 1x | Normal playback speed |
+| 2x | Double playback speed |
+| 4x | Quadruple playback speed |
 
-  controlsWrap.appendChild(playBtn);
-  controlsWrap.appendChild(backBtn);
-  controlsWrap.appendChild(fwdBtn);
-  controlsWrap.appendChild(timeLabel);
-  controlsWrap.appendChild(slider);
-  controlsWrap.appendChild(muteBtn);
-  controlsWrap.appendChild(speedBtn);
+Click the speed button to cycle between the available playback speeds.
 
-  bar.appendChild(controlsWrap);
-  bar.appendChild(toggleBarBtn);
-  document.body.appendChild(bar);
+## ⚙️ How It Works
 
-  setInterval(() => {
-    const vid = getActiveVideo();
-    if (!vid) {
-      bar.style.display = "none";
-      return;
-    }
+1. Checks whether the control panel has already been initialized.
+2. Creates a floating video control interface.
+3. Searches for accessible HTML5 video elements on the Instagram page.
+4. Identifies the video with the greatest visible height.
+5. Connects the control buttons to the active video.
+6. Uses the HTML5 Video API to control playback, seeking, audio, and playback speed.
+7. Synchronizes the timeline and playback information every 200 milliseconds.
+8. Automatically hides the panel when no suitable video is detected.
+9. Updates the controls as the user navigates between Reels.
 
-    bar.style.display = "flex";
-    safeSetSpeed(vid, currentSpeed);
+## ⚠️ Important Notes
 
-    playBtn.textContent = vid.paused ? "▶" : "⏸";
-    muteBtn.textContent = vid.muted ? "🔇" : "🔊";
+- This project modifies the Instagram webpage locally through browser JavaScript.
+- The control panel works with accessible HTML5 video elements.
+- Instagram may update its website structure, which could affect compatibility.
+- Some playback controls may behave differently depending on the video and browser.
+- Playback speed changes are applied directly to the active video element.
+- The mute button attempts to interact with Instagram's native audio control to maintain synchronization.
+- The control panel automatically follows the most visible suitable video.
+- Re-executing the script does not create another control panel while the existing instance remains active.
+- Use the latest version of Chrome or Edge for better compatibility.
 
-    if (!isDragging && isFinite(vid.duration) && vid.duration > 0) {
-      slider.value = ((vid.currentTime / vid.duration) * 100).toString();
-      timeLabel.textContent = `${formatTime(vid.currentTime)} / ${formatTime(vid.duration)}`;
-    }
-  }, 200);
+## 🔐 Privacy & Responsible Use
 
-  console.log("✅ insta_reel_bar loaded safely!");
-})();
+Instagram Reel Bar operates locally inside your browser.
+
+- No external libraries or third-party services are required.
+- The script does not intentionally send personal information to external servers.
+- It does not require your Instagram password or session cookies.
+- Use the tool responsibly and respect Instagram's terms of service.
+
+## 📜 License
+
+This project is distributed under the license included in this repository. Please review the `LICENSE` file for details.
+
+## 👨‍💻 Author
+
+**Sam Wilson**
+
+GitHub: [@rsamwilson2323-cloud](https://github.com/rsamwilson2323-cloud)
+
+Project Repository: [Instagram Reel Bar](https://github.com/rsamwilson2323-cloud/Instagram_reel_bar)
+
+---
+
+⭐ If you find this project useful, consider giving the repository a star!
